@@ -1,4 +1,4 @@
-"""Issue 4 synthetic experiment. Run with Python 3.12 and ortools==9.14.6206."""
+"""Issue 4 synthetic experiment. Run with Python 3.12 and ortools==9.15.6755."""
 
 import itertools
 import json

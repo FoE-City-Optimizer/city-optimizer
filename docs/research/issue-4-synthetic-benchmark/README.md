@@ -1,6 +1,6 @@
 # Issue #4 synthetic road connectivity benchmark
 
-Both encodings matched the exhaustive minimum on five feasible tiny cases and proved two other tiny cases infeasible. On a 10×10 four-corner grid, both found checked layouts within 38 ms. Neither proved a minimum within two seconds. These results describe the fixed synthetic model in [issue #4](https://github.com/FoE-City-Optimizer/city-optimizer/issues/4).
+Both encodings matched the exhaustive minimum on five feasible tiny cases and proved two other tiny cases infeasible. On a 10×10 four-corner grid, both found checked layouts within 30 ms. Neither proved a minimum within two seconds. These results describe the fixed synthetic model in [issue #4](https://github.com/FoE-City-Optimizer/city-optimizer/issues/4).
 
 ## Reproduce
 
@@ -26,21 +26,23 @@ Ranked parent gives every selected road one predecessor (hall or selected neighb
 
 ## Measurements
 
-Pilot and clean reproduction used Linux x86-64, CPython 3.12.16, OR-Tools 9.14.6206, one worker, seed 1 and a two-second solver limit. The timeout control uses zero seconds. The solver memory setting was 512 MB; process memory was neither capped externally nor measured. Timings exclude model construction. Wall-time limits can change the incumbent and proof status across machines.
+The patched run used Linux x86-64, CPython 3.12.16, OR-Tools 9.15.6755, protobuf 6.33.6, one worker, seed 1 and a two-second solver limit. The timeout control uses zero seconds. The solver memory setting was 512 MB; process memory was neither capped externally nor measured. Timings exclude model construction. Wall-time limits can change the incumbent and proof status across machines.
 
 | Reproduction case  | Encoding      | First feasible (ms) | Solver wall (s) | Roads | Solver lower bound | Status   |
 | ------------------ | ------------- | ------------------: | --------------: | ----: | -----------------: | -------- |
-| 6×6 four corners   | Ranked parent |                9.15 |           0.177 |    12 |                 12 | OPTIMAL  |
-| 6×6 four corners   | Flow          |                7.35 |           1.937 |    12 |                 12 | OPTIMAL  |
-| 10×10 four corners | Ranked parent |               37.08 |           2.001 |    25 |                  0 | FEASIBLE |
-| 10×10 four corners | Flow          |               22.64 |           2.000 |    30 |                  0 | FEASIBLE |
+| 6×6 four corners   | Ranked parent |               10.66 |           0.150 |    12 |                 12 | OPTIMAL  |
+| 6×6 four corners   | Flow          |                8.73 |           1.847 |    12 |                 12 | OPTIMAL  |
+| 10×10 four corners | Ranked parent |               29.13 |           2.001 |    27 |                  1 | FEASIBLE |
+| 10×10 four corners | Flow          |               26.59 |           2.000 |    31 |                  2 | FEASIBLE |
 
 The tiny minima were 0 (empty demand), 3 (corridor), 3 (branch), 2 (rectangular footprints) and 4 (tiny four-building grid). The direct-contact and island cases were INFEASIBLE. Negative checker controls reject occupied-road placement, disconnected roads and unmet demand. A malformed footprint returns INPUT_INVALID before solving. An intentionally empty variable domain produces CP-SAT MODEL_INVALID. Both timeout runs returned UNKNOWN with no witness.
 
-The 10×10 optimum is bounded between 17 and 25 roads. The opposite corners are 18 Manhattan steps apart; a path between the two building endpoints requires at least 17 road cells. The checked 25-road witness provides the upper bound. The tiny oracle was skipped on both larger grids. Two runs of one grid shape per size cannot establish a preferred formulation or representative performance.
+The 10×10 optimum is bounded between 17 and 25 roads. The opposite corners are 18 Manhattan steps apart; a path between the two building endpoints requires at least 17 road cells. The historical 25-road witness passed the checker in the patched environment. The best witness in the patched run used 27 roads. The tiny oracle was skipped on both larger grids. Repeated runs of one grid shape per size cannot establish a preferred formulation or representative performance.
 
 ## Provenance and handoff
 
-The original pilot was based on e78591af0cf845d10b755bfdbf7e146cd8c087e7. All five recovered workspace files matched the original ZIP members byte for byte (ZIP SHA-256 994034dc94da8cc9027128bec0e78dadc3a1798b41632f4fde61bad8a5d84237). The original [run records](issue4-results.jsonl) and dependency pins are preserved. The scripts were formatted and an unused import was removed. The [fresh-environment records](reproduction.jsonl) were generated on main revision 9b5006a7e3e8c1422e135dd20c77229fe32a5162 after PR #82 landed.
+The original pilot was based on e78591af0cf845d10b755bfdbf7e146cd8c087e7. All five recovered workspace files matched the original ZIP members byte for byte (ZIP SHA-256 994034dc94da8cc9027128bec0e78dadc3a1798b41632f4fde61bad8a5d84237). The [pilot records](issue4-results.jsonl) are historical measurements with OR-Tools 9.14.6206 and protobuf 6.31.1. The previous PR head 784c312b0ddc929316da2dd142f4875210d6249e preserves the first clean reproduction. The [current records](reproduction.jsonl) were generated in a fresh environment with the patched pins and the same formulations, fixtures and limits.
+
+The advisory lists protobuf 6.33.5 and 5.29.6 as fixed versions. OR-Tools 9.14.6206 requires protobuf >=6.31.1 and <6.32. OR-Tools 9.15.6755 accepts >=6.33.1 and <6.34, which permits the selected 6.33.6 patch. [GitHub advisory](https://github.com/advisories/GHSA-7gcm-g887-7qv7) · [9.14 package metadata](https://pypi.org/pypi/ortools/9.14.6206/json) · [9.15 package metadata](https://pypi.org/pypi/ortools/9.15.6755/json)
 
 For [epic #5](https://github.com/FoE-City-Optimizer/city-optimizer/issues/5), Architecture & Planning can retain both baselines and the tiny oracle/checker, then decide whether to test stronger bounds across a prespecified size and obstacle sweep. Game validity, placement optimization and production engine selection remain outside this experiment.
